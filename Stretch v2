@@ -1,0 +1,307 @@
+-- Stretch Screen Script for Roblox (Minimize + "nas" branding)
+-- Paste into executor or LocalScript in StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local camera = workspace.CurrentCamera
+
+getgenv().StretchConfig = getgenv().StretchConfig or {
+    Enabled = false,
+    Amount = 0.75,
+    Minimized = false
+}
+local config = getgenv().StretchConfig
+
+local connection
+local screenGui, mainFrame, minimizedBtn, toggleBtn, amountLabel, sliderFrame
+
+local function updateStretch()
+    if connection then connection:Disconnect() connection = nil end
+    if config.Enabled then
+        connection = RunService.RenderStepped:Connect(function()
+            camera.CFrame = camera.CFrame * CFrame.new(0, 0, 0, 1, 0, 0, 0, config.Amount, 0, 0, 0, 1)
+        end)
+    end
+end
+
+local function toggle()
+    config.Enabled = not config.Enabled
+    updateStretch()
+    if toggleBtn then
+        toggleBtn.Text = config.Enabled and "ON" or "OFF"
+        toggleBtn.BackgroundColor3 = config.Enabled and Color3.fromRGB(34, 204, 34) or Color3.fromRGB(255, 68, 68)
+    end
+    if minimizedBtn then
+        minimizedBtn.BackgroundColor3 = config.Enabled and Color3.fromRGB(34, 204, 34) or Color3.fromRGB(200, 50, 50)
+    end
+end
+
+local function minimize()
+    config.Minimized = true
+    mainFrame.Visible = false
+    minimizedBtn.Visible = true
+end
+
+local function restore()
+    config.Minimized = false
+    mainFrame.Visible = true
+    minimizedBtn.Visible = false
+end
+
+-- Create GUI
+screenGui = Instance.new("ScreenGui")
+screenGui.Name = "StretchScreenGui"
+screenGui.IgnoreGuiInset = true
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+-- Main Frame
+mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 230, 0, 200)
+mainFrame.Position = UDim2.new(0, 10, 0, 10)
+mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+mainFrame.BackgroundTransparency = 0.1
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = not config.Minimized
+mainFrame.Parent = screenGui
+
+local uICorner = Instance.new("UICorner")
+uICorner.CornerRadius = UDim.new(0, 12)
+uICorner.Parent = mainFrame
+
+-- Draggable function
+local function makeDraggable(frame)
+    local dragging, dragStart, startPos
+    frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+            local conn; conn = input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                    conn:Disconnect()
+                end
+            end)
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart
+            frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+end
+
+makeDraggable(mainFrame)
+
+-- Minimized Button
+minimizedBtn = Instance.new("TextButton")
+minimizedBtn.Name = "MinimizedBtn"
+minimizedBtn.Size = UDim2.new(0, 90, 0, 35)
+minimizedBtn.Position = mainFrame.Position
+minimizedBtn.BackgroundColor3 = config.Enabled and Color3.fromRGB(34, 204, 34) or Color3.fromRGB(200, 50, 50)
+minimizedBtn.Text = "🥷 nas"
+minimizedBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+minimizedBtn.Font = Enum.Font.GothamBold
+minimizedBtn.TextScaled = true
+minimizedBtn.Visible = config.Minimized
+minimizedBtn.Parent = screenGui
+
+local minCorner = Instance.new("UICorner")
+minCorner.CornerRadius = UDim.new(0, 8)
+minCorner.Parent = minimizedBtn
+
+makeDraggable(minimizedBtn)
+minimizedBtn.MouseButton1Click:Connect(restore)
+
+-- Title with nas branding
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -65, 0, 35)
+title.Position = UDim2.new(0, 15, 0, 5)
+title.BackgroundTransparency = 1
+title.Text = "🥷💎 nas Stretch"
+title.TextColor3 = Color3.fromRGB(180, 255, 180)  -- light green drip
+title.TextScaled = true
+title.Font = Enum.Font.GothamBlack
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = mainFrame
+
+-- Sparkle 💎
+local sparkle = Instance.new("TextLabel")
+sparkle.Size = UDim2.new(0, 30, 0, 35)
+sparkle.Position = UDim2.new(1, -45, 0, 5)
+sparkle.BackgroundTransparency = 1
+sparkle.Text = "✨"
+sparkle.TextColor3 = Color3.fromRGB(255, 215, 0)
+sparkle.TextScaled = true
+sparkle.Font = Enum.Font.GothamBold
+sparkle.Parent = mainFrame
+
+-- Minimize Button (−)
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 25, 0, 25)
+minBtn.Position = UDim2.new(1, -55, 0, 5)
+minBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 100)
+minBtn.Text = "−"
+minBtn.TextColor3 = Color3.fromRGB(220, 220, 220)
+minBtn.Font = Enum.Font.GothamBold
+minBtn.TextSize = 20
+minBtn.BorderSizePixel = 0
+minBtn.Parent = mainFrame
+
+local minBtnCorner = Instance.new("UICorner")
+minBtnCorner.CornerRadius = UDim.new(0, 6)
+minBtnCorner.Parent = minBtn
+
+minBtn.MouseButton1Click:Connect(minimize)
+
+-- Toggle Button
+toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1, -30, 0, 35)
+toggleBtn.Position = UDim2.new(0, 15, 0, 45)
+toggleBtn.BackgroundColor3 = config.Enabled and Color3.fromRGB(34, 204, 34) or Color3.fromRGB(255, 68, 68)
+toggleBtn.Text = config.Enabled and "ON" or "OFF"
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.TextScaled = true
+toggleBtn.Font = Enum.Font.GothamSemibold
+toggleBtn.Parent = mainFrame
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 8)
+toggleCorner.Parent = toggleBtn
+
+toggleBtn.MouseButton1Click:Connect(toggle)
+
+-- Amount Label
+amountLabel = Instance.new("TextLabel")
+amountLabel.Size = UDim2.new(1, -30, 0, 25)
+amountLabel.Position = UDim2.new(0, 15, 0, 85)
+amountLabel.BackgroundTransparency = 1
+amountLabel.Text = "Amount: " .. string.format("%.2f", config.Amount)
+amountLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+amountLabel.TextScaled = true
+amountLabel.Font = Enum.Font.Gotham
+amountLabel.TextXAlignment = Enum.TextXAlignment.Left
+amountLabel.Parent = mainFrame
+
+-- Slider
+sliderFrame = Instance.new("Frame")
+sliderFrame.Size = UDim2.new(1, -30, 0, 25)
+sliderFrame.Position = UDim2.new(0, 15, 0, 110)
+sliderFrame.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+sliderFrame.BorderSizePixel = 0
+sliderFrame.Parent = mainFrame
+
+local sliderCorner = Instance.new("UICorner")
+sliderCorner.CornerRadius = UDim.new(0, 12)
+sliderCorner.Parent = sliderFrame
+
+local sliderBtn = Instance.new("TextButton")
+sliderBtn.Size = UDim2.new(0, 20, 0, 20)
+sliderBtn.Position = UDim2.new(0, 0, 0.5, -10)
+sliderBtn.BackgroundColor3 = Color3.fromRGB(100, 150, 255)
+sliderBtn.Text = ""
+sliderBtn.BorderSizePixel = 0
+sliderBtn.Parent = sliderFrame
+
+local sliderBtnCorner = Instance.new("UICorner")
+sliderBtnCorner.CornerRadius = UDim.new(1, 0)
+sliderBtnCorner.Parent = sliderBtn
+
+local sliding = false
+local minAmount, maxAmount = 0.50, 1.00
+
+local function updateSlider()
+    local percent = math.clamp((config.Amount - minAmount) / (maxAmount - minAmount), 0, 1)
+    sliderBtn.Position = UDim2.new(percent, -10, 0.5, -10)
+    amountLabel.Text = "Amount: " .. string.format("%.2f", config.Amount)
+end
+
+sliderFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        sliding = true
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        sliding = false
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if sliding and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local absPos = sliderFrame.AbsolutePosition
+        local absSize = sliderFrame.AbsoluteSize
+        local relativeX = math.clamp((input.Position.X - absPos.X) / absSize.X, 0, 1)
+        config.Amount = minAmount + (maxAmount - minAmount) * relativeX
+        updateSlider()
+    end
+end)
+
+-- Presets
+local presets = {
+    {name = "Mild", amt = 0.85},
+    {name = "Med", amt = 0.75},
+    {name = "Hard", amt = 0.65},
+    {name = "Ext", amt = 0.55}
+}
+
+for i, preset in ipairs(presets) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 42, 0, 28)
+    btn.Position = UDim2.new(0, 15 + (i-1)*47, 0, 142)
+    btn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+    btn.Text = preset.name
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextScaled = true
+    btn.Font = Enum.Font.Gotham
+    btn.BorderSizePixel = 0
+    btn.Parent = mainFrame
+
+    local pCorner = Instance.new("UICorner")
+    pCorner.CornerRadius = UDim.new(0, 6)
+    pCorner.Parent = btn
+
+    btn.MouseButton1Click:Connect(function()
+        config.Amount = preset.amt
+        updateSlider()
+    end)
+end
+
+-- Close Button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 25, 0, 25)
+closeBtn.Position = UDim2.new(1, -30, 0, 5)
+closeBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+closeBtn.Text = "✕"
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.TextScaled = true
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.BorderSizePixel = 0
+closeBtn.Parent = mainFrame
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 6)
+closeCorner.Parent = closeBtn
+
+closeBtn.MouseButton1Click:Connect(function()
+    config.Enabled = false
+    if connection then connection:Disconnect() end
+    screenGui:Destroy()
+end)
+
+-- RightShift toggle
+UserInputService.InputBegan:Connect(function(input, gP)
+    if gP then return end
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        toggle()
+    end
+end)
+
+
